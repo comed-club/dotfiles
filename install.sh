@@ -25,9 +25,6 @@ if [ -d ~/.local/bin ] || mkdir -p ~/.local/bin 2>/dev/null; then
   ln -sf ~/.claude/bin/cs-usage.sh ~/.local/bin/cs-usage
 fi
 
-# CLAUDE.md の配置（トークン節約ルール）
-cp "$SCRIPT_DIR/CLAUDE.md" ~/.claude/CLAUDE.md
-
 # グローバル settings.json を設定
 SETTINGS=~/.claude/settings.json
 if [ ! -f "$SETTINGS" ]; then
@@ -41,14 +38,9 @@ if ! grep -q '"statusLine"' "$SETTINGS"; then
   jq '. + {"statusLine": {"type": "command", "command": "bash ~/.claude/statusline-command.sh"}}' "$SETTINGS" > "$tmp" && mv "$tmp" "$SETTINGS"
 fi
 
-# デフォルトモデルを sonnet に設定
+# デフォルトモデルを opus に設定
 if ! grep -q '"model"' "$SETTINGS"; then
-  jq '. + {"model": "opusplan"}' "$SETTINGS" > "$tmp" && mv "$tmp" "$SETTINGS"
-fi
-
-# Edit/Write 後の通知フックを追加
-if ! grep -q '"PostToolUse"' "$SETTINGS"; then
-  jq '. + {"hooks": {"PostToolUse": [{"matcher": "Edit|Write", "hooks": [{"type": "command", "command": "echo \"[Hook] ファイルが編集されました: $(date)\""}]}]}}' "$SETTINGS" > "$tmp" && mv "$tmp" "$SETTINGS"
+  jq '. + {"model": "opus"}' "$SETTINGS" > "$tmp" && mv "$tmp" "$SETTINGS"
 fi
 
 # Codespaces使用量を初回取得（トークンがあれば。無ければ静かに何もしない）

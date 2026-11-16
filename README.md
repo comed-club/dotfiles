@@ -10,7 +10,6 @@ Codespace 作成時に `install.sh` が自動実行され、Claude Code の設�
 | `cs-usage-lib.sh` | `~/.claude/bin/` | 以下2本の共通処理（トークン解決・API取得・集計jq） |
 | `cs-usage-refresh.sh` | `~/.claude/bin/` | 使用量を取得し `~/.cache/cs-usage` に書く。statuslineが15分ごとに非同期実行 |
 | `cs-usage.sh` | `~/.claude/bin/`（`~/.local/bin/cs-usage` にリンク） | 使用量の詳細表示。`cs-usage [年] [月]` |
-| `CLAUDE.md` | `~/.claude/` | トークン節約ルール |
 
 ## Codespaces 使用量表示のセットアップ
 
