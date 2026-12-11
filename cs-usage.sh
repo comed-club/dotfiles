@@ -39,13 +39,16 @@ printf '%s' "$BODY" | jq -r "$CS_DAILY_JQ" | awk -F'\t' -v dim="$DIM" '
   {c=$2/(120/dim)*100; s=$3/(15/dim)*100;
    printf "%-10s  %8.2f  %5.0f%%  %9.3f  %5.0f%%%s\n", $1, $2, c, $3, s, (c>100||s>100) ? "  ⚠" : ""}'
 
+RESET=$(date -d "${YEAR}-${MONTH}-01 00:00 UTC +1 month" "+%Y/%-m/%-d %H:%M")
+
 echo
 echo "=== 無料枠（Free: compute 120 core-hours / storage 15 GB-month） ==="
-printf '%s' "$BODY" | jq -r "$CS_JQ" | awk -F'\t' -v dim="$DIM" -v el="$ELAPSED" '{
+printf '%s' "$BODY" | jq -r "$CS_JQ" | awk -F'\t' -v dim="$DIM" -v el="$ELAPSED" -v reset="$RESET" '{
     core=$1; stor=$2; net=$3; frac=el/dim;
     printf "compute : %.2f / 120 core-hours   残り %.2f\n", core, 120-core;
     printf "storage : %.2f / 15 GB-month      残り %.2f\n", stor, 15-stor;
-    printf "課金額  : $%s   ※0なら無料枠内\n\n", net;
+    printf "課金額  : $%s   ※0なら無料枠内\n", net;
+    printf "リセット: %s（毎月1日 09:00 日本時間）\n\n", reset;
     printf "月末予測（%d/%d日経過ペース）: compute %.1f core-hours   storage %.1f GB-month\n",
            el, dim, core/frac, stor/frac;
   }'

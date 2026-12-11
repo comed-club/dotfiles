@@ -87,6 +87,9 @@ if [ -n "$cs_refresh" ]; then
     c_pct=$(awk "BEGIN{printf \"%.0f\", $cs_core/120*100}" 2>/dev/null)
     s_pct=$(awk "BEGIN{printf \"%.0f\", $cs_stor/15*100}" 2>/dev/null)
     cs_label="cs C[$(make_bar "$c_pct")] ${c_pct}% S[$(make_bar "$s_pct")] ${s_pct}%"
+    # 無料枠は請求月（UTC）の頭、つまり毎月1日 09:00（日本時間）にリセットされる
+    cs_reset=$(date -d "$(TZ=UTC date +%Y-%m-01) 00:00 UTC +1 month" "+%-m/%-d %H:%M" 2>/dev/null)
+    [ -n "$cs_reset" ] && cs_label="${cs_label}(→${cs_reset})"
     [ "$cs_st" = "err" ] && cs_label="${cs_label}(!)"
     if awk "BEGIN{exit !($c_pct>=80 || $s_pct>=80)}" 2>/dev/null; then cs_label="${cs_label} ⚠"; fi
     line2="${line2:+$line2  }${cs_label}"
