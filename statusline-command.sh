@@ -3,6 +3,7 @@
 #   1行目: ディレクトリ / ブランチ / モデル / コンテキスト使用率
 #   2行目: 5hレート / 7dレート / Codespaces無料枠
 input=$(cat)
+export TZ=Asia/Tokyo   # 時刻表示はすべて日本時間
 
 cwd=$(echo "$input" | jq -r '.cwd // .workspace.current_dir // empty')
 model=$(echo "$input" | jq -r '.model.display_name // empty')
@@ -73,8 +74,8 @@ for p in "$HOME/.claude/bin/cs-usage-refresh.sh" /workspaces/bin/cs-usage-refres
 done
 if [ -n "$cs_refresh" ]; then
   cs_cache="${XDG_CACHE_HOME:-$HOME/.cache}/cs-usage"
-  cs_ts=0; cs_core=""; cs_stor=""; cs_net=""; cs_st=""
-  [ -f "$cs_cache" ] && IFS=$'\t' read -r cs_ts cs_core cs_stor cs_net cs_st < "$cs_cache"
+  cs_ts=0; cs_core=""; cs_stor=""; cs_net=""; cs_st=""; cs_dcore=""; cs_dstor=""
+  [ -f "$cs_cache" ] && IFS=$'\t' read -r cs_ts cs_core cs_stor cs_net cs_st cs_dcore cs_dstor < "$cs_cache"
 
   # 15分以上古い（またはキャッシュ無し）なら非同期で更新。statuslineは待たない
   if [ $(( $(date +%s) - ${cs_ts:-0} )) -gt 900 ]; then
@@ -89,6 +90,16 @@ if [ -n "$cs_refresh" ]; then
     [ "$cs_st" = "err" ] && cs_label="${cs_label}(!)"
     if awk "BEGIN{exit !($c_pct>=80 || $s_pct>=80)}" 2>/dev/null; then cs_label="${cs_label} ⚠"; fi
     line2="${line2:+$line2  }${cs_label}"
+  fi
+
+  # 今日（日本時間）の分を、無料枠を月の日数で割った1日の目安に対する割合で出す
+  if [ -n "$cs_dcore" ] && [ -n "$cs_dstor" ]; then
+    dim=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%-d 2>/dev/null || echo 30)
+    dc_pct=$(awk "BEGIN{printf \"%.0f\", $cs_dcore/(120/$dim)*100}" 2>/dev/null)
+    ds_pct=$(awk "BEGIN{printf \"%.0f\", $cs_dstor/(15/$dim)*100}" 2>/dev/null)
+    day_label="今日 C${dc_pct}% S${ds_pct}%"
+    if awk "BEGIN{exit !($dc_pct>100 || $ds_pct>100)}" 2>/dev/null; then day_label="${day_label} ⚠"; fi
+    line2="${line2:+$line2  }${day_label}"
   fi
 fi
 
