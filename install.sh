@@ -2,10 +2,10 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Claude Code のインストール
-if ! command -v claude &>/dev/null; then
+# Claude Code のインストール（公式推奨のネイティブインストーラ。自動更新される）
+if ! command -v claude &>/dev/null && [ ! -x ~/.local/bin/claude ]; then
   echo "Installing Claude Code..."
-  npm install -g @anthropic-ai/claude-code
+  curl -fsSL https://claude.ai/install.sh | bash
 fi
 
 mkdir -p ~/.claude/bin

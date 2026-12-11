@@ -8,9 +8,14 @@ cwd=$(echo "$input" | jq -r '.cwd // .workspace.current_dir // empty')
 model=$(echo "$input" | jq -r '.model.display_name // empty')
 used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 five_h=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
-five_h_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.reset_at // empty')
+five_h_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
 week=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
-week_reset=$(echo "$input" | jq -r '.rate_limits.seven_day.reset_at // empty')
+week_reset=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
+
+# resets_at（Unix秒）をローカル時刻に整形する。GNU date / BSD date の両対応
+fmt_epoch() {
+  date -d "@$1" "$2" 2>/dev/null || date -r "$1" "$2" 2>/dev/null
+}
 
 # 10ブロックのバーを組み立てる
 make_bar() {
@@ -45,7 +50,7 @@ if [ -n "$five_h" ]; then
   five_int=$(awk "BEGIN{printf \"%.0f\", $five_h}" 2>/dev/null)
   five_label="5h [$(make_bar "$five_h")] ${five_int}%"
   if [ -n "$five_h_reset" ]; then
-    five_reset_local=$(date -d "$five_h_reset" "+%H:%M" 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$five_h_reset" "+%H:%M" 2>/dev/null)
+    five_reset_local=$(fmt_epoch "$five_h_reset" "+%H:%M")
     [ -n "$five_reset_local" ] && five_label="${five_label}(→${five_reset_local})"
   fi
   line2="$five_label"
@@ -55,7 +60,7 @@ if [ -n "$week" ]; then
   week_int=$(awk "BEGIN{printf \"%.0f\", $week}" 2>/dev/null)
   week_label="7d [$(make_bar "$week")] ${week_int}%"
   if [ -n "$week_reset" ]; then
-    week_reset_local=$(date -d "$week_reset" "+%m/%d %H:%M" 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$week_reset" "+%m/%d %H:%M" 2>/dev/null)
+    week_reset_local=$(fmt_epoch "$week_reset" "+%m/%d %H:%M")
     [ -n "$week_reset_local" ] && week_label="${week_label}(→${week_reset_local})"
   fi
   line2="${line2:+$line2  }$week_label"
